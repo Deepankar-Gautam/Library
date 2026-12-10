@@ -1,0 +1,4 @@
+import { Navigate, Outlet, Link } from 'react-router-dom'; import { useAuth } from './context/AuthContext';
+export function ProtectedRoute() { return useAuth().token ? <Outlet /> : <Navigate to="/login" replace />; }
+export function AdminRoute() { const { user } = useAuth(); return user?.role === 'admin' ? <Outlet /> : <Navigate to="/books" replace />; }
+export function Layout() { const { user, logout } = useAuth(); return <><header><Link to="/books"><strong>📚 Library</strong></Link><nav>{user && <><Link to="/books">Books</Link>{user.role === 'student' && <Link to="/requests">My Requests</Link>}{user.role === 'admin' && <><Link to="/admin/books">Manage Books</Link><Link to="/admin/requests">Requests</Link></>}<button onClick={logout}>Logout</button></>}</nav></header><main><Outlet /></main></>; }
