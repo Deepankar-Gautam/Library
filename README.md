@@ -96,31 +96,25 @@ The API test covers authentication, authorization, CRUD, request lifecycle, avai
 
 ## Deployment
 
-Follow this order: MongoDB Atlas → GitHub → Render → Vercel → set `CLIENT_URL` on Render to the Vercel URL and redeploy the backend.
+For a temporary class/demo presentation, deploy with `DEMO_MODE=true`. This starts the included sample accounts, books and requests directly in backend memory; no Atlas account or database is needed. Registrations and changes can be used by visitors while the Render process is running, but they are shared server-side demo data, not private browser-only storage, and reset whenever Render restarts or sleeps. Do not use demo mode for real user data. For durable storage, use MongoDB Atlas and `DEMO_MODE=false` with `MONGO_URI` set.
 
-### 1. MongoDB Atlas
+### 1. Push the project to GitHub
 
-Create a free Atlas cluster and database user, then allow the app host under Network Access. Copy the real connection string and replace the sample local value in `backend/.env` or Render's `MONGO_URI`, for example `mongodb+srv://USER:PASSWORD@REAL-CLUSTER.mongodb.net/library?retryWrites=true&w=majority` (URL-encode special characters in the password). From `backend`, run `npm install` and then `npm run seed` once against Atlas. Do not leave placeholder values such as `<cluster>` in the URI.
+Connect the existing GitHub repository to Render and Vercel. Never commit `.env` files. The project `.gitignore` excludes them.
 
-### 2. GitHub
+### 2. Deploy the backend on Render (no database demo)
 
-Create an empty GitHub repository, then run from the project root:
+Create **New → Web Service**, connect this repository, and set Root Directory to `backend`, Build Command to `npm install`, and Start Command to `npm start`. Select the Free instance. Add environment variables: `DEMO_MODE=true`, `JWT_SECRET` (a long private random value), `JWT_EXPIRES_IN=7d`, `CLIENT_URL=https://example.invalid` temporarily, and `NODE_ENV=production`. Render supplies `PORT`; do not add `MONGO_URI` for demo mode. After deployment, open `/api/health` and `/api-docs`. A free service sleeps while idle, and its in-memory changes reset on restarts/sleep.
 
-```powershell
-git add .
-git commit -m "Prepare library system for deployment"
-git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
-git branch -M main
-git push -u origin main
-```
+### 3. Deploy the frontend on Vercel
 
-### 3. Render backend
+Import the same repository as a Vercel project. Set Root Directory to `frontend`, Framework Preset to Vite, Build Command to `npm run build`, Output Directory to `dist`. Add `VITE_API_URL=https://YOUR-RENDER-SERVICE.onrender.com/api` (include `/api`, no trailing slash), then deploy.
 
-Create a Web Service connected to the repository. Set Root Directory to `backend`, Build Command to `npm install`, and Start Command to `npm start`. Add `PORT` (Render supplies this), `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN=1d`, `CLIENT_URL` (your Vercel URL), and `PUBLIC_URL` (your Render URL). The free tier sleeps, so the first request may take about 50 seconds. Check `/api/health` and `/api-docs.json` after deployment.
+### 4. Connect frontend and backend
 
-### 4. Vercel frontend
+In Render, change `CLIENT_URL` to the exact Vercel origin, with no trailing slash, then save and redeploy/restart the service. Otherwise browser requests will be blocked by CORS.
 
-Import the repository, set Root Directory to `frontend`, choose the Vite framework preset, and add `VITE_API_URL=https://your-backend.onrender.com/api`.
+For a persistent production deployment, create an Atlas database, change `DEMO_MODE=false`, and set `MONGO_URI` privately in Render. Use `npm run seed` against that database once to load sample data.
 
 ### Assignment links
 
@@ -129,6 +123,7 @@ Import the repository, set Root Directory to `frontend`, choose the Vite framewo
 | GitHub Repository | `<fill in after creating your repository>` |
 | Frontend URL | `<fill in after Vercel deployment>` |
 | Backend URL | `<fill in after Render deployment>` |
+| Swagger URL | `<backend URL>/api-docs` |
 
 ## Screenshots
 

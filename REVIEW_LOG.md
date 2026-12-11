@@ -89,3 +89,9 @@ Secret scan: `backend/.env` exists locally and is ignored; it contains only the 
 - API verification: `npm run test:api` passed all expanded assertions, including CORS, auth/roles, ISBN uniqueness, filtering, approval/double-approval, return/double-return, cancellation, request rejection, stats/students, copy constraints, and cascading deletion.
 - Frontend verification: `npm run build` passed (101 modules transformed). Backend JavaScript syntax checks passed.
 - Browser walkthrough was not run in this pass; UI route and flows were checked by implementation review plus production build. Live third-party deployment intentionally remains the owner's manual step per task instructions.
+
+## No-database demo deployment mode
+
+- Added `DEMO_MODE=true`: backend boots without MongoDB, loads sample admin/students/books/request data in memory, and supports registration, book management, requests, approvals/returns, statistics and student listing.
+- Demo data is shared among visitors to the running service and is temporary; Render restarts/sleep can clear changes. MongoDB mode remains the default when the flag is false.
+- Verification: `npm run test:demo` passed all smoke checks against the running local demo server. MongoDB API suite remains available separately. No live Render or Vercel deployment has been made.

@@ -15,6 +15,6 @@ app.use('/api/auth', require('./routes/authRoutes')); app.use('/api/books', requ
 app.get('/api/admin/stats', require('./middleware/auth').protect, require('./middleware/auth').adminOnly, require('./middleware/asyncHandler')(require('./controllers/requestController').stats));
 app.get('/api/admin/students', require('./middleware/auth').protect, require('./middleware/auth').adminOnly, require('./middleware/asyncHandler')(require('./controllers/requestController').students));
 app.use(notFound); app.use(errorHandler);
-async function start() { await connectDB(); console.log('Database connected'); const port = process.env.PORT || 5000; return app.listen(port, () => console.log(`Library API listening on port ${port}`)); }
+async function start() { if (process.env.DEMO_MODE === 'true') console.log('Demo mode: using temporary in-memory data (changes reset when the service restarts)'); else { await connectDB(); console.log('Database connected'); } const port = process.env.PORT || 5000; return app.listen(port, () => console.log(`Library API listening on port ${port}`)); }
 if (require.main === module) start().catch((error) => { console.error('Unable to start server:', error.message); process.exit(1); });
 module.exports = { app, start };
