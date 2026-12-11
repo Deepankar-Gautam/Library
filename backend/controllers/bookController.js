@@ -10,10 +10,14 @@ function cleanBookBody(body) {
 
 async function listBooks(req, res) {
   const filter = {};
-  if (req.query.search) filter.$or = [{ title: new RegExp(req.query.search, 'i') }, { author: new RegExp(req.query.search, 'i') }];
+  if (req.query.search) { const q = req.query.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); filter.$or = [{ title: new RegExp(q, 'i') }, { author: new RegExp(q, 'i') }, { isbn: new RegExp(q, 'i') }]; }
   if (req.query.category) filter.category = req.query.category;
-  res.json({ books: await Book.find(filter).sort({ createdAt: -1 }) });
+  if (req.query.availability === 'available') filter.availableCopies = { $gt: 0 };
+  if (req.query.availability === 'unavailable') filter.availableCopies = 0;
+  const sort = ({ title: { title: 1 }, newest: { createdAt: -1 }, oldest: { createdAt: 1 }, availability: { availableCopies: -1 } })[req.query.sort] || { title: 1 };
+  res.json({ books: await Book.find(filter).sort(sort) });
 }
+async function categories(req, res) { res.json({ categories: await Book.distinct('category') }); }
 async function getBook(req, res) {
   const book = await Book.findById(req.params.id);
   if (!book) return res.status(404).json({ message: 'Book not found' });
@@ -37,6 +41,12 @@ async function updateBook(req, res) {
     if (update.copies < borrowed) return res.status(400).json({ message: 'Copies cannot be less than currently borrowed copies' });
     update.availableCopies = update.copies - borrowed;
   }
+  if (req.body.availableCopies !== undefined) {
+    const available = Number(req.body.availableCopies);
+    if (!Number.isInteger(available) || available < 0 || available > (update.copies ?? book.copies)) return res.status(400).json({ message: 'Available copies must be between zero and total copies' });
+    const issued = book.copies - book.availableCopies;
+    if (available !== (update.copies ?? book.copies) - issued) return res.status(400).json({ message: 'Available copies are managed by issue and return actions' });
+  }
   Object.assign(book, update); await book.save(); res.json({ book });
 }
 async function updateCopies(req, res) {
@@ -55,4 +65,4 @@ async function deleteBook(req, res) {
   await Request.deleteMany({ book: book._id }); await book.deleteOne(); res.json({ message: 'Book deleted' });
 }
 
-module.exports = { listBooks, getBook, createBook, updateBook, updateCopies, deleteBook };
+module.exports = { listBooks, categories, getBook, createBook, updateBook, updateCopies, deleteBook };

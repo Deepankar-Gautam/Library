@@ -78,3 +78,14 @@ The live `http://localhost:5000/api-docs.json` check could not be performed beca
 Linux note: WSL is not installed, so `npm ci && npm run build` was not actually run on Linux. The lockfile contains the platform-independent `@rollup/wasm-node` package and no Windows/Linux/macOS Rollup native package entries.
 
 Secret scan: `backend/.env` exists locally and is ignored; it contains only the pre-existing local development JWT secret and local MongoDB URI. No Atlas URI, real JWT secret, API key, or GitHub token was found. `.env.example` files contain placeholders.
+
+## Master task completion pass
+
+- Added request issue/due/return timestamps, atomic pending-to-final transitions, return/cancel endpoints, copy-safe issue/return behavior, request search/status/limit filtering, admin stats and student summaries.
+- Added ISBN uniqueness, book search across ISBN/title/author, availability/sort filters and category listing; tightened registration email/password validation and copy constraints.
+- Expanded OpenAPI documentation for the new endpoints.
+- Rebuilt frontend around role-specific student/admin routes, dashboard, catalogue and CRUD controls, filters, request/return management, students, and responsive styling. Added shared token interceptor and 401 logout handling.
+- Expanded idempotent seed with two demo students, 15 varied books, and example request states.
+- API verification: `npm run test:api` passed all expanded assertions, including CORS, auth/roles, ISBN uniqueness, filtering, approval/double-approval, return/double-return, cancellation, request rejection, stats/students, copy constraints, and cascading deletion.
+- Frontend verification: `npm run build` passed (101 modules transformed). Backend JavaScript syntax checks passed.
+- Browser walkthrough was not run in this pass; UI route and flows were checked by implementation review plus production build. Live third-party deployment intentionally remains the owner's manual step per task instructions.

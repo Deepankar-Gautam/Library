@@ -12,7 +12,9 @@ app.use(cors({ origin: (origin, callback) => {
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.get('/api-docs.json', (req, res) => res.json(openapi)); app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapi));
 app.use('/api/auth', require('./routes/authRoutes')); app.use('/api/books', require('./routes/bookRoutes')); app.use('/api/requests', require('./routes/requestRoutes'));
+app.get('/api/admin/stats', require('./middleware/auth').protect, require('./middleware/auth').adminOnly, require('./middleware/asyncHandler')(require('./controllers/requestController').stats));
+app.get('/api/admin/students', require('./middleware/auth').protect, require('./middleware/auth').adminOnly, require('./middleware/asyncHandler')(require('./controllers/requestController').students));
 app.use(notFound); app.use(errorHandler);
-async function start() { const port = process.env.PORT || 5000; const server = app.listen(port, () => console.log(`Library API listening on port ${port}`)); try { await connectDB(); console.log('Database connected'); } catch (error) { console.error('Database connection failed:', error.message); } return server; }
+async function start() { await connectDB(); console.log('Database connected'); const port = process.env.PORT || 5000; return app.listen(port, () => console.log(`Library API listening on port ${port}`)); }
 if (require.main === module) start().catch((error) => { console.error('Unable to start server:', error.message); process.exit(1); });
 module.exports = { app, start };

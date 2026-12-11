@@ -7,6 +7,7 @@ function publicUser(user) { return { id: user._id, name: user.name, email: user.
 async function register(req, res) {
   const { name, email, password } = req.body;
   if (!name || !email || !password || password.length < 6) return res.status(400).json({ message: 'Name, email and a password of at least 6 characters are required' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ message: 'A valid email address is required' });
   const normalized = email.toLowerCase().trim();
   if (await User.findOne({ email: normalized })) return res.status(409).json({ message: 'Email is already registered' });
   // bcrypt hashes passwords with a work factor so plaintext is never stored.
@@ -18,6 +19,7 @@ async function register(req, res) {
 async function login(req, res) {
   const { email, password } = req.body;
   if (!email || !password) return res.status(400).json({ message: 'Email and password are required' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ message: 'A valid email address is required' });
   const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
   if (!user || !(await bcrypt.compare(password, user.password))) return res.status(401).json({ message: 'Invalid email or password' });
   // JWT carries only the identity and role; the secret signs it for verification.

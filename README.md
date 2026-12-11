@@ -1,12 +1,18 @@
 # Library Management System
 
-A simple college-assignment-ready library system. Students can register, sign in, browse/filter books, and request books. Administrators can manage the catalogue and approve or reject requests.
+A full-stack library management system. Students can browse, search and request books, track due dates, cancel pending requests, and monitor their borrowing. Administrators get a dashboard, catalogue controls, request decisions, returns, overdue tracking, and student summaries.
 
 ## Stack
 
 - Backend: Node.js, Express, MongoDB/Mongoose, bcryptjs, JWT, dotenv, CORS
 - Frontend: React, Vite, React Router, Axios, plain CSS
 - Testing: real HTTP API checks with `mongodb-memory-server`
+
+## Features
+
+- Student registration/login, catalogue search and category/availability filters, requests, cancellations, request status, and due-date summaries.
+- Admin dashboard with catalogue and circulation statistics, issued and overdue tracking, request approval/rejection/returns, student list, and full book CRUD with ISBN and copy management.
+- JWT authentication, role guards, hashed passwords, API validation, OpenAPI/Swagger docs, and responsive interfaces.
 
 ## Prerequisites
 
@@ -18,7 +24,8 @@ Install Node.js LTS and npm. For normal development, install MongoDB locally or 
 cd C:\Users\Deepu\Downloads\library\backend
 npm install
 Copy-Item .env.example .env
-# Edit .env if needed
+# Default is local MongoDB at mongodb://127.0.0.1:27017/library.
+# Start MongoDB locally, or replace MONGO_URI with your real Atlas connection string.
 npm run seed
 npm run dev
 ```
@@ -36,7 +43,7 @@ Open the Vite URL shown in the terminal. The API defaults to `http://localhost:5
 
 This project uses Rollup's WebAssembly fallback in the frontend because some managed Windows machines block Rollup's native `.node` module through Application Control. It is slower than the native binary but works with the same Vite commands.
 
-Seeded admin: `admin@library.com` / `Admin@123`.
+Seeded admin: `admin@library.com` / `Admin@123`. Demo students: `aarav.student@example.com` and `maya.student@example.com`, both use `Student@123`. `npm run seed` is idempotent and inserts a varied sample catalogue and request data.
 
 Environment variables: `PORT` is the API port; `MONGO_URI` is the MongoDB connection string; `JWT_SECRET` signs tokens; `JWT_EXPIRES_IN` controls token lifetime; `VITE_API_URL` is the frontend API base URL and should include `/api`.
 
@@ -50,7 +57,8 @@ All protected routes use `Authorization: Bearer <token>`.
 | POST | `/api/auth/register` | Public | `{name,email,password}` |
 | POST | `/api/auth/login` | Public | `{email,password}` |
 | GET | `/api/auth/me` | Logged-in | — |
-| GET | `/api/books` | Logged-in | `?search=&category=` |
+| GET | `/api/books` | Logged-in | `?search=&category=&availability=available\|unavailable&sort=title\|newest\|availability` |
+| GET | `/api/books/categories` | Logged-in | — |
 | GET | `/api/books/:id` | Logged-in | — |
 | POST | `/api/books` | Admin | `{title,author,category,isbn?,copies,description?}` |
 | PUT | `/api/books/:id` | Admin | Any book fields to update |
@@ -58,8 +66,14 @@ All protected routes use `Authorization: Bearer <token>`.
 | DELETE | `/api/books/:id` | Admin | — |
 | POST | `/api/requests` | Student | `{bookId}` |
 | GET | `/api/requests/my` | Student | — |
-| GET | `/api/requests` | Admin | `?status=pending\|approved\|rejected` |
+| GET | `/api/requests` | Admin | `?status=&search=&limit=` |
 | PUT | `/api/requests/:id` | Admin | `{status:"approved"\|"rejected"}` |
+| PATCH | `/api/requests/:id/return` | Admin | — |
+| DELETE | `/api/requests/:id` | Student (own pending) | — |
+| GET | `/api/admin/stats` | Admin | — |
+| GET | `/api/admin/students` | Admin | `?search=` |
+
+Request approval sets a 14-day due date. ISBN values are unique; available copies are adjusted through issue/return and stock management.
 
 ## Import all endpoints into Postman using a link
 
@@ -80,17 +94,13 @@ npm run build
 
 The API test covers authentication, authorization, CRUD, request lifecycle, availability, duplicate requests, and password exposure. See `REVIEW_LOG.md` for the review history and environment notes.
 
-## Deployment notes
-
-Before deployment, set a strong `JWT_SECRET`, use a hosted MongoDB URI, configure the frontend `VITE_API_URL`, run the frontend build, and deploy the backend and generated frontend through the provider of your choice. GitHub publishing and provider configuration remain manual steps.
-
 ## Deployment
 
 Follow this order: MongoDB Atlas → GitHub → Render → Vercel → set `CLIENT_URL` on Render to the Vercel URL and redeploy the backend.
 
 ### 1. MongoDB Atlas
 
-Create a free Atlas cluster, create a database user, and temporarily allow `0.0.0.0/0` under Network Access. Copy the connection string and replace the placeholders in `backend/.env` or Render's `MONGO_URI`, for example `mongodb+srv://<username>:<password>@<cluster>.mongodb.net/library?retryWrites=true&w=majority`. From `backend`, run `npm install` and then `npm run seed` once against Atlas.
+Create a free Atlas cluster and database user, then allow the app host under Network Access. Copy the real connection string and replace the sample local value in `backend/.env` or Render's `MONGO_URI`, for example `mongodb+srv://USER:PASSWORD@REAL-CLUSTER.mongodb.net/library?retryWrites=true&w=majority` (URL-encode special characters in the password). From `backend`, run `npm install` and then `npm run seed` once against Atlas. Do not leave placeholder values such as `<cluster>` in the URI.
 
 ### 2. GitHub
 
@@ -116,9 +126,13 @@ Import the repository, set Root Directory to `frontend`, choose the Vite framewo
 
 | Item | Value |
 |---|---|
-| GitHub Repository | |
-| Frontend URL | |
-| Backend URL | |
+| GitHub Repository | `<fill in after creating your repository>` |
+| Frontend URL | `<fill in after Vercel deployment>` |
+| Backend URL | `<fill in after Render deployment>` |
+
+## Screenshots
+
+Add screenshots of the student catalogue, admin dashboard, and request management here after deployment.
 
 ### Troubleshooting
 
